@@ -23,7 +23,7 @@
 #include "tx_user.h"
 #endif
 
-SYSTEM_CLOCK        =     6000000
+SYSTEM_CLOCK        =     150000000
 SYSTICK_CYCLES      =     ((SYSTEM_CLOCK / 100) -1)
 
 /* Setup the stack and heap areas.  */
@@ -92,13 +92,12 @@ _tx_initialize_low_level:
 
     /* Set base of available memory to end of non-initialised RAM area.  */
     LDR     r0, =_tx_initialize_unused_memory       // Build address of unused memory pointer
-    LDR     r1, =__RAM_segment_used_end__           // Build first free address
-    ADD     r1, r1, #4                              //
+    LDR     r1, =end                                // Build first free address
     STR     r1, [r0]                                // Setup first unused memory pointer
 
     /* Setup Vector Table Offset Register.  */
     MOV     r0, #0xE000E000                         // Build address of NVIC registers
-    LDR     r1, =_vectors                           // Pickup address of vector table
+    LDR     r1, =__Vectors                          // Pickup address of vector table
     STR     r1, [r0, #0xD08]                        // Set vector table address
 
     /* Enable the cycle count register.  */
@@ -109,7 +108,7 @@ _tx_initialize_low_level:
 
     /* Set system stack pointer from vector value.  */
     LDR     r0, =_tx_thread_system_stack_ptr        // Build address of system stack pointer
-    LDR     r1, =_vectors                           // Pickup address of vector table
+    LDR     r1, =__Vectors                          // Pickup address of vector table
     LDR     r1, [r1]                                // Pickup reset stack pointer
     STR     r1, [r0]                                // Save system stack pointer
 
@@ -198,7 +197,7 @@ SysTick_Handler:
     .balign 4
     .syntax unified
     .eabi_attribute Tag_ABI_align_preserved, 1
-    .global  HardFault_Handler
+    .weak    HardFault_Handler
     .thumb_func
 .type HardFault_Handler, function
 HardFault_Handler:

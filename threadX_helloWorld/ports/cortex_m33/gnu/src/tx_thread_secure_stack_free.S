@@ -23,6 +23,10 @@
 #include "tx_user.h"
 #endif
 
+#ifndef TX_SINGLE_MODE_SECURE
+#define TX_SINGLE_MODE_SECURE
+#endif
+
 /**************************************************************************/
 /*                                                                        */
 /*  FUNCTION                                               RELEASE        */

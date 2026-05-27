@@ -1,0 +1,10 @@
+
+.mcuxpressoide_packages_support/
+
+.metadata/
+
+threadX_helloWorld/.settings/
+
+threadX_helloWorld/Debug/
+
+threadX_helloWorld/doc/

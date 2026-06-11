@@ -26,6 +26,8 @@
 /* Define the thread control block and stack */
 TX_THREAD   demo_thread;
 ULONG       demo_thread_stack[6144U / sizeof(ULONG)];
+TX_THREAD   debug_thread;
+ULONG       debug_thread_stack[2048U / sizeof(ULONG)];
 GX_WINDOW_ROOT *root_window;
 
 /* Replace this with your board-specific display driver setup function. */
@@ -53,6 +55,58 @@ VOID demo_thread_entry(ULONG thread_input)
     gx_system_start();
 }
 
+static const char *thread_state_name(UINT state)
+{
+    switch (state)
+    {
+        case TX_READY: return "READY";
+        case TX_COMPLETED: return "COMPLETED";
+        case TX_TERMINATED: return "TERMINATED";
+        case TX_SUSPENDED: return "SUSPENDED";
+        case TX_SLEEP: return "SLEEP";
+        case TX_QUEUE_SUSP: return "QUEUE_SUSP";
+        case TX_SEMAPHORE_SUSP: return "SEMAPHORE_SUSP";
+        case TX_MUTEX_SUSP: return "MUTEX_SUSP";
+        default: return "UNKNOWN";
+    }
+}
+
+VOID debug_thread_entry(ULONG thread_input)
+{
+    (void)thread_input;
+
+    while (1)
+    {
+        CHAR *thread_name = GX_NULL;
+        UINT thread_state = 0;
+        ULONG run_count = 0;
+        TX_THREAD *next_thread = GX_NULL;
+
+        if (tx_thread_info_get(&demo_thread,
+                               &thread_name,
+                               &thread_state,
+                               &run_count,
+                               GX_NULL,
+                               GX_NULL,
+                               GX_NULL,
+                               &next_thread,
+                               GX_NULL) == TX_SUCCESS)
+        {
+            PRINTF("GUIX thread '%s' state=%s run_count=%lu next=%p\r\n",
+                   thread_name,
+                   thread_state_name(thread_state),
+                   run_count,
+                   (void *)next_thread);
+        }
+        else
+        {
+            PRINTF("Failed to query GUIX thread info\r\n");
+        }
+
+        tx_thread_sleep(TX_TIMER_TICKS_PER_SECOND * 2u);
+    }
+}
+
 /* This function is called by ThreadX to define application threads */
 VOID tx_application_define(void *first_unused_memory)
 {
@@ -68,6 +122,16 @@ VOID tx_application_define(void *first_unused_memory)
     if (status != TX_SUCCESS)
     {
         PRINTF("Failed to create GUIX demo thread: %u\r\n", (unsigned int)status);
+    }
+
+    status = tx_thread_create(&debug_thread,
+                     "Debug Thread",
+                     debug_thread_entry, 0,
+                     debug_thread_stack, sizeof(debug_thread_stack),
+                     5, 5, TX_NO_TIME_SLICE, TX_AUTO_START);
+    if (status != TX_SUCCESS)
+    {
+        PRINTF("Failed to create debug thread: %u\r\n", (unsigned int)status);
     }
 }
 
